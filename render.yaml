@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: saimiaomiao-rift
+    env: static
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=86400

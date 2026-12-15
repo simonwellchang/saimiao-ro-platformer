@@ -1,0 +1,6 @@
+Third-party licenses
+
+- post.js post-processing chain: MengTo/Skills (MIT License, Copyright (c) 2026 Meng To)
+  https://github.com/MengTo/Skills
+- Layered depth / lighting method: xikhar/pixelcore (MIT License, Copyright (c) 2026 Shikhar)
+  https://github.com/xikhar/pixelcore
