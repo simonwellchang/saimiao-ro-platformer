@@ -3834,7 +3834,7 @@ function loadAssets(done){
    btn.textContent="素材載入中 "+Math.floor(assetsLoaded/Math.max(1,assetsTotal)*100)+"%"};
  setBtn();
  let idx=0,active=0;
- const bust=(src,a)=>a&&location.protocol.startsWith("http")?src+"?r="+a:src;
+ const bust=(src,a)=>a&&location.protocol.startsWith("http")&&!/^(data:|blob:)/.test(src)?src+"?r="+a:src;
  const run=job=>{
    active++;
    const finish=ok=>{
