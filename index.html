@@ -601,7 +601,7 @@ button{touch-action:manipulation}
  #disclaimer{top:calc(100% + 10px)}
  #noticePanel{top:calc(100% + 132px)}
  #rotateHint{display:flex}
- body[data-screen="title"] #rotateHint{top:calc(100% + 322px)}
+ body[data-screen="title"] #rotateHint{top:calc(100% + 372px)}
  body[data-screen="select"] #rotateHint,body[data-screen="skillpick"] #rotateHint,
  body[data-screen="shop"] #rotateHint,body[data-screen="pause"] #rotateHint{display:none}
  #touch{position:fixed;left:0;right:0;top:auto;bottom:0;height:46dvh;z-index:40;
@@ -1210,11 +1210,24 @@ void main() {
    霧/暗角/噪點/閃光,事件驅動、固定步長衰減,Canvas2D 備援。
    ============================================================ */
 /* 版本號:全遊戲唯一來源,改版只改這裡;右上角標籤(標題/選角/遊戲中 ? 下方)皆由它填入 */
-const VERSION="0.1.18";
+const VERSION="0.1.19";
 document.querySelectorAll(".versionTag").forEach(el=>el.textContent="v"+VERSION);
 /* 更新說明:標題畫面「更新說明」面板的內容,最新版放最上面;
    之後出新版只要在陣列最前面加一筆 {ver,date,items},面板自動渲染 */
 const CHANGELOG=[
+ {ver:"0.1.19",date:"2026-12-15",
+  notice:[
+   ["新職業商人","第六個一轉職業,六一轉十二分支齊全"],
+   ["二轉鐵匠","大錘重擊,武器精練強化"],
+   ["二轉煉金術師","精練藥瓶投擲,準星指哪丟哪"],
+   ["手機全螢幕","虛擬搖桿+圓形按鈕,不擋畫面"],
+   ["背景修復","開頭普隆德拉背景線上載入正常"]],
+  items:[
+   "新增第六個一轉職業「商人」:六個一轉(劍士/弓箭手/法師/服事/盜賊/商人)、十二個二轉分支全數齊全,選角改六卡;商人七招一轉技能初選一招,其餘過關商店購買(最便宜 2000)",
+   "Lv50 二轉二選一:「鐵匠」大錘重擊,二轉技能武器精練等強化打擊;「煉金術師」投擲精練過的藥瓶攻擊,武器換階藥瓶跟著換",
+   "煉金術師加瞄準指標:金色十字準星跟著游標,藥瓶朝游標位置丟,可斜丟高台,按住連丟追蹤游標,與弓箭手相同",
+   "手機模式全面改版:橫向全螢幕填滿,點開始旅程自動全螢幕鎖橫向;左半邊任意處浮動虛擬搖桿移動(推越遠跑越快,上推跳、下壓防禦),右下大金圓攻擊鈕旁排跳與翻滾,藥水、技能與互動圓形半透明按鈕移到畫面上方,不擋角色與地面;手機不設重擊/防禦/騎寵按鈕,已買的二轉騎寵固定自動開啟;直式提示旋轉橫向,iPhone 加入主畫面開啟可真全螢幕",
+   "修復線上版開頭背景圖片不顯示:普隆德拉城堡/原野夜景背景改為線上也能正常載入"]},
  {ver:"0.1.18",date:"2026-12-15",
   notice:[
    ["選角縮放","依視窗比例縮放,小視窗可左右滑動選角色"],
