@@ -383,7 +383,7 @@ kbd{display:inline-block;background:linear-gradient(180deg,#2b3352,#141a30);bord
 .tbtn[data-k="jump"]{width:56px;height:56px;right:20px;bottom:118px;font-size:16px;font-weight:700}
 .tbtn[data-k="roll"]{width:50px;height:50px;right:24px;bottom:184px}
 .tbtn[data-k="act"]{width:48px;height:48px;right:376px;bottom:18px;font-size:12px}
-/* 技能/藥水圓鈕只在橫式出現(直式點 HUD 圖示) */
+/* 技能/藥水圓鈕只在手機橫式/直式上方兩排出現(見下方媒體查詢),其餘尺寸點 HUD 圖示 */
 .tbtn[data-k^="sp"],.tbtn[data-k^="flask"]{display:none}
 .tbtn .cdNum{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
  font-size:17px;font-weight:900;color:#fff8e6;text-shadow:0 1px 3px #000}
@@ -518,17 +518,21 @@ button{touch-action:manipulation}
   border-radius:0;box-shadow:none}
  #gl{border-radius:0}
 }
-/* 橫式手機:舞台填滿全螢幕(視寬依比例擴展,不拉伸),左搖桿、右下大攻擊鈕
-   +技能排+藥水排,HUD 精簡不擋畫面 */
+/* 橫式手機:舞台填滿全螢幕(視寬依比例擴展,不拉伸),左下搖桿、右下大攻擊鈕
+   +跳/翻滾;藥水/技能/互動移到畫面上方兩排小圓鈕(天空區,不擋角色與地面),
+   右緣留給暫停/?/版號欄,左邊避開 HP/MP HUD,HUD 精簡不擋畫面 */
 @media(pointer:coarse) and (orientation:landscape) and (max-width:1100px){
- .tbtn[data-k^="sp"]{display:flex;width:52px;height:52px;bottom:16px}
- .tbtn[data-k="sp0"]{right:316px}.tbtn[data-k="sp1"]{right:256px}
- .tbtn[data-k="sp2"]{right:196px}.tbtn[data-k="sp3"]{right:136px}
- .tbtn[data-k^="sp"] img{width:34px;height:34px}
- .tbtn[data-k^="flask"]{display:flex;width:46px;height:46px;bottom:78px}
- .tbtn[data-k="flaskR"]{right:319px}.tbtn[data-k="flaskB"]{right:259px}
- .tbtn[data-k="flaskA"]{right:199px}.tbtn[data-k="flaskG"]{right:139px}
- .tbtn[data-k^="flask"] img{width:27px;height:27px}
+ .tbtn[data-k^="flask"]{display:flex;width:44px;height:44px;bottom:auto;
+  top:calc(8px + env(safe-area-inset-top,0px))}
+ .tbtn[data-k="flaskR"]{right:219px}.tbtn[data-k="flaskB"]{right:170px}
+ .tbtn[data-k="flaskA"]{right:121px}.tbtn[data-k="flaskG"]{right:72px}
+ .tbtn[data-k^="flask"] img{width:26px;height:26px}
+ .tbtn[data-k^="sp"],.tbtn[data-k="act"]{display:flex;width:44px;height:44px;bottom:auto;
+  top:calc(57px + env(safe-area-inset-top,0px))}
+ .tbtn[data-k="act"]{right:268px;font-size:12px}
+ .tbtn[data-k="sp0"]{right:219px}.tbtn[data-k="sp1"]{right:170px}
+ .tbtn[data-k="sp2"]{right:121px}.tbtn[data-k="sp3"]{right:72px}
+ .tbtn[data-k^="sp"] img{width:30px;height:30px}
  /* 技能/藥水改圓鈕排,右上/左上 HUD 不重複顯示 */
  #skills{display:none}
  #pips .flaskBtn{display:none}
@@ -615,6 +619,21 @@ button{touch-action:manipulation}
  #prompt{max-width:94%;white-space:normal;text-align:center}
  #playHint{max-width:46vw;font-size:9px}
 }
+/* 直式手機:藥水/技能/互動同樣移到上方——下方控制區頂部兩排置中小圓鈕,
+   不擋舞台畫面,也不再擠在底部拇指區;HUD 不重複顯示技能/藥水圖示 */
+@media(pointer:coarse) and (orientation:portrait) and (max-width:700px){
+ #skills{display:none}
+ #pips .flaskBtn{display:none}
+ .tbtn[data-k^="flask"]{display:flex;width:44px;height:44px;bottom:auto;top:10px}
+ .tbtn[data-k="flaskR"]{right:calc(50% + 27px)}.tbtn[data-k="flaskB"]{right:calc(50% - 22px)}
+ .tbtn[data-k="flaskA"]{right:calc(50% - 71px)}.tbtn[data-k="flaskG"]{right:calc(50% - 120px)}
+ .tbtn[data-k^="flask"] img{width:26px;height:26px}
+ .tbtn[data-k^="sp"],.tbtn[data-k="act"]{display:flex;width:44px;height:44px;bottom:auto;top:59px}
+ .tbtn[data-k="act"]{right:calc(50% + 76px);font-size:12px}
+ .tbtn[data-k="sp0"]{right:calc(50% + 27px)}.tbtn[data-k="sp1"]{right:calc(50% - 22px)}
+ .tbtn[data-k="sp2"]{right:calc(50% - 71px)}.tbtn[data-k="sp3"]{right:calc(50% - 120px)}
+ .tbtn[data-k^="sp"] img{width:30px;height:30px}
+}
 @media(orientation:portrait) and (max-width:700px) and (max-height:640px){
  body[data-screen="title"] #rotateHint{display:none}
  #noticePanel{top:calc(100% + 124px)}
@@ -664,7 +683,7 @@ button{touch-action:manipulation}
 <div id="playHintWrap">
 <button id="hintBtn" type="button" aria-label="操作說明（H）" aria-expanded="false" title="操作說明（H）">?</button>
 <span class="versionTag"></span>
-<div id="playHint" role="note"><span class="hintKeys"><b>A/D</b> 移動 · <b>空白</b> 跳躍<br><b>J/Z/左鍵</b> 攻擊 · <b>U/右鍵</b> 重擊<br><b>K</b> 翻滾 · <b>Q/W/E/R</b> 技能<br><b>1</b> 紅 <b>2</b> 藍 <b>3</b> 攻速 <b>4</b> 解毒 · <b>F</b> 互動<br><b>V</b> 騎寵/召喚夥伴（二轉限定）<br><span class="hintDim">H 或 ? 顯示/隱藏</span></span><span class="hintTouch">左半邊按住拖曳=虛擬搖桿移動（上推跳、下壓防禦）<br>右下大圓鈕攻擊 · 左排技能/互動 · 上排藥水 · 右緣跳/翻滾<br>騎寵自動開啟 · 遠程拖曳右半邊瞄準</span></div>
+<div id="playHint" role="note"><span class="hintKeys"><b>A/D</b> 移動 · <b>空白</b> 跳躍<br><b>J/Z/左鍵</b> 攻擊 · <b>U/右鍵</b> 重擊<br><b>K</b> 翻滾 · <b>Q/W/E/R</b> 技能<br><b>1</b> 紅 <b>2</b> 藍 <b>3</b> 攻速 <b>4</b> 解毒 · <b>F</b> 互動<br><b>V</b> 騎寵/召喚夥伴（二轉限定）<br><span class="hintDim">H 或 ? 顯示/隱藏</span></span><span class="hintTouch">左半邊按住拖曳=虛擬搖桿移動（上推跳、下壓防禦）<br>右下大圓鈕攻擊 · 右緣跳/翻滾 · 上方兩排藥水/技能/互動<br>騎寵自動開啟 · 遠程拖曳右半邊瞄準</span></div>
 </div>
 
 <div id="touch">
@@ -737,7 +756,7 @@ button{touch-action:manipulation}
       <div class="krow"><span class="keys"><kbd>K</kbd><kbd>雙擊方向</kbd></span><span><b>翻滾</b>，帶無敵幀（耗耐力 20）</span></div>
       <div class="krow"><span class="keys"><kbd>按住 S</kbd></span><span><b>防禦</b>，剛舉起瞬間可彈反（需耐力 ≥5）</span></div>
       <div class="krow"><span class="keys"><kbd>F</kbd></span><span>互動 / 開寶箱</span></div>
-      <div class="krow"><span class="keys"><kbd>手機觸控</kbd></span><span>橫向全螢幕遊玩：左半邊按住拖曳是<b>虛擬搖桿</b>（左右移動推越遠跑越快、<b>上推跳躍</b>、<b>下壓防禦</b>剛舉起可彈反，放開自動回正）；右下<b>大圓鈕攻擊</b>，它左邊一排<b>技能圓鈕與互動</b>、上一排<b>藥水圓鈕</b>，右緣<b>跳/翻滾</b>；<b>騎寵/夥伴手機版固定自動開啟</b>不用按鍵。可多指同時操作（邊搖桿移動邊攻擊邊跳）。直式也能玩（技能/藥水點 HUD 圖示），但<b>橫向全螢幕畫面最大</b>；iPhone 用瀏覽器「分享 → 加入主畫面」可全螢幕開啟</span></div>
+      <div class="krow"><span class="keys"><kbd>手機觸控</kbd></span><span>橫向全螢幕遊玩：左半邊按住拖曳是<b>虛擬搖桿</b>（左右移動推越遠跑越快、<b>上推跳躍</b>、<b>下壓防禦</b>剛舉起可彈反，放開自動回正）；右下<b>大圓鈕攻擊</b>、右緣<b>跳/翻滾</b>，<b>藥水、技能與互動圓鈕在畫面上方兩排</b>（直式在下方控制區上方），不擋角色與地面；<b>騎寵/夥伴手機版固定自動開啟</b>不用按鍵。可多指同時操作（邊搖桿移動邊攻擊邊跳）。直式也能玩，但<b>橫向全螢幕畫面最大</b>；iPhone 用瀏覽器「分享 → 加入主畫面」可全螢幕開啟</span></div>
       <div class="krow"><span class="keys"><kbd>V</kbd><kbd>騎寵鈕</kbd></span><span><b>騎寵/夥伴</b>（<b>只有二轉職業</b>可用且職業專屬；一轉按 V 會提示二轉後解鎖）：<b>騎士</b>騎大嘴鳥（移速見長，翻滾變衝刺）、<b>十字軍</b>騎大嘴鳥王（HP/減傷見長，翻滾變衝刺）——劍士二轉二選一，兩分支坐騎不一樣；<b>獵人</b>召喚獵鷹盤旋俯衝攻擊、<b>吟遊詩人</b>召喚禿鷹唱歌回血回魔；<b>巫師/賢者/祭司/武道家/刺客/流氓/鐵匠/煉金術師</b>召喚土人（近戰+減傷光環）或小狼犬（快咬+MP回復，賢者帶寵攻擊+25%）。買下立刻自動召喚/騎上,進關、死亡重打、離開商店都保持同行,不用再按 V;主動收回後左上 HUD 會顯示已收回與按 V 召喚提示。攻擊、技能、藥水、跳躍照常</span></div>
     </section>
     <section class="helpSec"><h3>攻擊</h3>
@@ -5385,7 +5404,7 @@ function renderSkillGrid(gridId,mode){
 function toSkillPick(){clearKeys();G.screen="skillpick";
  show("selectScr",false);show("titleScr",false);show("skillPickScr",true);
  const coarsePick=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
- $("pickSub").textContent=CLASSES[G.cls].name.trim()+"的一轉技能池:選擇一個起始技能出發"+(coarsePick?"（點下方技能卡）":"（點選或按數字 1–7）")+",其餘一轉技能可在過關商店用水晶購買（最便宜 2000）;Lv50 二轉為"+job2Name()+"（二選一,夥伴與二轉技能都不同）"+"後解鎖二轉技能。最多裝備四招,"+(coarsePick?"遊戲中點右下技能圖示施放,藥水點左上圖示。":"裝備後以 Q/W/E/R 施放,藥水按 1–4。");
+ $("pickSub").textContent=CLASSES[G.cls].name.trim()+"的一轉技能池:選擇一個起始技能出發"+(coarsePick?"（點下方技能卡）":"（點選或按數字 1–7）")+",其餘一轉技能可在過關商店用水晶購買（最便宜 2000）;Lv50 二轉為"+job2Name()+"（二選一,夥伴與二轉技能都不同）"+"後解鎖二轉技能。最多裝備四招,"+(coarsePick?"遊戲中點上方圓鈕施放技能與喝藥水。":"裝備後以 Q/W/E/R 施放,藥水按 1–4。");
  renderSkillGrid("pickGrid","pick");playBgm("bgm_title");focusStage()}
 function pickSkill(idx){const set=SKILLS[CLASSES[G.cls].id];
  if(idx<0||idx>=set.length||set[idx].tier===2)return;startGame(idx)}
