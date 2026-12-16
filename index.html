@@ -249,6 +249,12 @@ body{position:fixed;inset:0;width:100%}
 #disclaimer{margin-top:8px;width:min(93%,1100px);background:linear-gradient(180deg,rgba(16,22,42,.78),rgba(6,9,18,.88));color:#ddd2b4;border:1px solid rgba(200,169,94,.45);border-radius:8px;padding:6px 16px;font-size:clamp(10px,1.15vw,12px);line-height:1.55;letter-spacing:.02em;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000;box-shadow:inset 0 1px 0 rgba(229,196,118,.12),0 4px 18px rgba(0,0,0,.55)}
 #disclaimer span{display:block}
 #disclaimer b{color:#ffe9b0;font-weight:700}
+/* 遊玩人數統計:標題按鈕列與免責聲明之間的小膠囊;數字抓到才顯示,失敗整行隱藏不擠版面 */
+#playCounter{pointer-events:none;background:rgba(6,9,18,.55);border:1px solid rgba(200,169,94,.4);
+ border-radius:999px;padding:3px 16px;font-size:clamp(11px,1.25vw,13px);line-height:1.5;
+ letter-spacing:.08em;color:#ddd2b4;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;
+ box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}
+#playCounter b{color:#ffe9b0;font-weight:700}
 /* 作者牌:標題/選角畫面左上角,圓形 Logo + 作者名;遊戲中不顯示,不擋左上 HUD */
 .authorCredit{position:absolute;top:14px;left:16px;z-index:6;display:flex;align-items:center;gap:10px;pointer-events:none;background:rgba(8,11,22,.55);border:1px solid rgba(200,169,94,.55);border-radius:999px;padding:5px 16px 5px 5px;box-shadow:0 4px 18px rgba(0,0,0,.55)}
 .authorCredit img{width:clamp(28px,calc(var(--sw)*.04),44px);height:clamp(28px,calc(var(--sw)*.04),44px);border-radius:50%;object-fit:cover;border:2px solid #e5c476;box-shadow:0 0 0 1px rgba(10,14,26,.9),0 2px 10px rgba(0,0,0,.7);display:block}
@@ -714,6 +720,7 @@ button{touch-action:manipulation}
     <button class="menuBtn" id="howBtn">操作說明</button>
     <button class="menuBtn" id="changelogBtn" aria-haspopup="dialog">更新說明</button>
   </div>
+  <div id="playCounter" class="hidden" aria-live="polite"></div>
   <aside id="noticePanel" aria-label="最新更新公告">
     <span id="noticeHead"></span>
     <button type="button" id="noticeClose" aria-label="關閉更新公告">✕</button>
@@ -6104,6 +6111,46 @@ addEventListener("keydown",e=>{
  if(G.screen==="title"&&(e.code==="Escape"||e.key==="Escape")&&!$("noticePanel").classList.contains("hidden")){
   e.preventDefault();show("noticePanel",false)}
 });
+/* 總遊玩人數統計(GoatCounter,作者帳號 kalakala):只在正式站
+   (onrender / github.io)注入官方 count.js 計數,本機、exe(file://)與
+   開發預覽不注入、不灌水;標題數字讀 counter/TOTAL.json 顯示「已有 X 人玩過」
+   (優先不重複訪客 count_unique,沒有才用總次數 count)。TOTAL.json 需要在
+   GoatCounter 設定開啟 visitor counter 才讀得到,讀不到就靜默隱藏,不影響遊戲。 */
+(function playCounter(){
+ try{
+  if(location.protocol!=="http:"&&location.protocol!=="https:")return;
+  const host=location.hostname||"";
+  if(host.indexOf("onrender")<0&&host.indexOf("github.io")<0)return;
+  const s=document.createElement("script");
+  s.setAttribute("data-goatcounter","https://kalakala.goatcounter.com/count");
+  s.async=true;s.src="https://gc.zgo.at/count.js";
+  (document.head||document.documentElement).appendChild(s);
+  /* 稍等 count.js 把這次造訪送出,再讀總數,數字才包含自己 */
+  setTimeout(()=>{
+   const ctl=typeof AbortController!=="undefined"?new AbortController():null;
+   const timer=ctl?setTimeout(()=>ctl.abort(),6000):null;
+   fetch("https://kalakala.goatcounter.com/counter/TOTAL.json",
+    {cache:"no-store",signal:ctl?ctl.signal:undefined})
+    .then(r=>{if(timer)clearTimeout(timer);
+     if(!r.ok)throw new Error("counter "+r.status);return r.json()})
+    .then(d=>{
+     const raw=d&&(d.count_unique!==undefined&&d.count_unique!==null
+      ?d.count_unique:d.count);
+     const n=typeof raw==="number"?raw
+      :parseInt(String(raw).replace(/[^0-9]/g,""),10);
+     if(!isFinite(n)||n<0)throw new Error("counter value");
+     const el=$("playCounter");if(!el)return;
+     const b=document.createElement("b");
+     b.textContent=Math.floor(n).toLocaleString("zh-TW");
+     el.textContent="";el.appendChild(document.createTextNode("已有 "));
+     el.appendChild(b);
+     el.appendChild(document.createTextNode(" 人玩過"));
+     el.classList.remove("hidden");
+    })
+    .catch(()=>{if(timer)clearTimeout(timer);/* 靜默失敗:統計行維持隱藏 */});
+  },1500);
+ }catch(e){/* 靜默失敗 */}
+})();
 $("resumeBtn").addEventListener("click",closePause);
 $("helpCloseBtn").addEventListener("click",closePause);
 $("restartBtn").addEventListener("click",toTitle);
