@@ -1387,9 +1387,14 @@ const PAL={ink:"#0a0e1a",deep:"#141b2e",stone:"#8d94ad",stoneL:"#c9cede",stoneD:
  arcane:"#b07fe8",blood:"#c23b34",moss:"#5e8a5a",bone:"#e8e2d4"};
 
 /* ---------- 角色職業 ---------- */
+/* 六職業髮型髮色各不相同(RO 原版頭部圖集+原版髮色調色盤烘色,assets/head_<職業>_m):
+   劍士金色短髮(head_1)、弓箭手綠色長直髮(head_14)、法師紫色長髮(head_9)、
+   服事棕色短髮(head_7)、盜賊紅色刺蝟頭(head_6)、商人黑色鮑伯頭(head_12)。
+   二轉分支不覆寫 head,一律沿用一轉髮型髮色;選角卡/遊戲內/二轉卡/HUD 頭像
+   (icon_job_acolyte/thief/merchant 已用新髮型重裁)全一致。 */
 const CLASSES=[
  {id:"warrior",branchIntro:"騎士與十字軍的<b>坐騎不一樣</b>:騎士騎大嘴鳥,十字軍騎大嘴鳥王;屬性與四招二轉技能也不同。",name:"劍 士",en:"SWORDSMAN",role:"劍與盾 · 近戰連段",hp:160,mp:60,sta:115,dmg:27,speed:170,
-  body:"body_swordsman_m",head:"head_1_m",wpn:"wpn_swordsman_m_sword",shield:"sh_swordsman_m_2101",
+  body:"body_swordsman_m",head:"head_warrior_m",wpn:"wpn_swordsman_m_sword",shield:"sh_swordsman_m_2101",
   stats:[["力量",10],["敏捷",7],["體力",9],["智力",5],["靈巧",8],["幸運",6]],
   pal:{accent:"#7fd4ff"},
   job2:{name:"騎 士",en:"KNIGHT",branch:"knight",role:"騎士 · 長矛與衝鋒",body:"body_knight_m",wpn:"wpn_knight_m_sword",shield:"sh_knight_m_2101",icon:"icon_job_knight",
@@ -1401,7 +1406,7 @@ const CLASSES=[
    desc:"血厚防高的聖殿坦克:HP+75、MP+30、攻擊+8%、受傷-14%,但揮劍稍慢。專屬坐騎是體格更大的大嘴鳥王,長喙頭甲、橘紅羽藍灰羽尖,更耐打。",
    mountPrev:"mount_grandpeco0",mountName:"大嘴鳥王（十字軍專用）"}},
  {id:"archer",branchIntro:"獵人帶獵鷹俯衝攻擊,吟遊詩人帶禿鷹唱歌回血回魔;技能一邊是箭術陷阱、一邊是歌聲增益。",name:"弓箭手",en:"ARCHER",role:"長弓 · 拉弓放箭",hp:130,mp:80,sta:130,dmg:19,speed:190, /* 平衡:遠程安全稅,基礎傷害23→19,技能倍率同步下修約20~27%,攻速不變 */
-  body:"body_archer_m",head:"head_5_m",wpn:"wpn_archer_m_bow",
+  body:"body_archer_m",head:"head_archer_m",wpn:"wpn_archer_m_bow",
   stats:[["力量",7],["敏捷",10],["體力",7],["智力",6],["靈巧",10],["幸運",7]],
   pal:{accent:"#a8e07f"},
   job2:{name:"獵 人",en:"HUNTER",branch:"hunter",atkAct:"attack3",hpBonus:40,mpBonus:20,dmgMul:1.15,defMul:.92,speedBonus:8,role:"獵人 · 獵鷹與陷阱",body:"body_hunter_m",wpn:"wpn_hunter_m_bow",icon:"icon_job_hunter",
@@ -1411,7 +1416,7 @@ const CLASSES=[
    desc:"歌聲增益型:HP+45、MP+35、攻擊+8%、受傷-6%、移速較快,普攻改為樂器音符。專屬夥伴是禿鷹,定時唱歌回復 HP/MP。",
    mountPrev:"pet_condor0",mountName:"禿鷹（吟遊詩人專用）"}},
  {id:"mage",branchIntro:"巫師是大範圍爆發,賢者是自動念咒與元素領域的輔助型,MP 與回復更強、寵物也更強。",name:"法 師",en:"MAGE",role:"魔杖 · 魔法飛彈",hp:115,mp:140,sta:100,dmg:25,speed:174,
-  body:"body_mage_m",head:"head_9_m",wpn:"wpn_mage_m_rod",
+  body:"body_mage_m",head:"head_mage_m",wpn:"wpn_mage_m_rod",
   stats:[["力量",5],["敏捷",7],["體力",6],["智力",10],["靈巧",8],["幸運",7]],
   pal:{accent:"#c99aff"},
   job2:{name:"巫 師",en:"WIZARD",branch:"wizard",hpBonus:40,mpBonus:20,dmgMul:1.15,defMul:.92,speedBonus:8,role:"巫師 · 大範圍魔法",body:"body_wizard_m",wpn:"wpn_wizard_m_rod",icon:"icon_job_wizard",
@@ -1421,38 +1426,38 @@ const CLASSES=[
    desc:"輔助續航型:HP+30、MP+55、攻擊+7%、受傷-6%,MP 回復+1.6/秒;土人/小狼犬攻擊+25%且多 MP 光環+0.6/秒。",
    mountPrev:"pet_wolf0",mountName:"土人 / 小狼犬（賢者加成）"}},
  {id:"acolyte",branchIntro:"祭司是治癒與祝福的續航型,輸出較弱;武道家是拳套連擊的爆發型,阿修羅霸凰拳一擊定勝負。兩分支夥伴都是土人 / 小狼犬。",name:"服 事",en:"ACOLYTE",role:"釘錘 · 治癒輔助",hp:140,mp:110,sta:110,dmg:22,speed:176,
-  body:"body_acolyte_m",head:"head_1_m",wpn:"wpn_acolyte_m_mace",shield:"sh_acolyte_m_2101",
+  body:"body_acolyte_m",head:"head_acolyte_m",wpn:"wpn_acolyte_m_mace",shield:"sh_acolyte_m_2101",
   stats:[["力量",7],["敏捷",7],["體力",8],["智力",10],["靈巧",7],["幸運",8]],
   pal:{accent:"#ffe9b0"},
-  job2:{name:"祭 司",en:"PRIEST",branch:"priest",role:"祭司 · 治癒與祝福",body:"body_priest_m",head:"head_9_m",wpn:"wpn_priest_m_mace",shield:"sh_priest_m_2101",icon:"icon_job_priest",
+  job2:{name:"祭 司",en:"PRIEST",branch:"priest",role:"祭司 · 治癒與祝福",body:"body_priest_m",wpn:"wpn_priest_m_mace",shield:"sh_priest_m_2101",icon:"icon_job_priest",
    hpBonus:55,mpBonus:45,dmgMul:1.05,defMul:.90,speedBonus:4,
    desc:"治癒續航型:HP+55、MP+45、攻擊+5%、受傷-10%,揮錘稍慢但治癒術回復量+60%。聖域、天使守護、贊美詩讓你幾乎打不死。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_golem0",mountName:"土人 / 小狼犬"},
-  job2b:{name:"武道家",en:"MONK",branch:"monk",atkAct:"attack3",role:"武道家 · 拳套連擊",body:"body_monk_m",head:"head_5_m",wpn:"wpn_monk_m_knuckle",icon:"icon_job_monk",
+  job2b:{name:"武道家",en:"MONK",branch:"monk",atkAct:"attack3",role:"武道家 · 拳套連擊",body:"body_monk_m",wpn:"wpn_monk_m_knuckle",icon:"icon_job_monk",
    hpBonus:65,mpBonus:25,dmgMul:1.16,defMul:.92,speedBonus:14,
    desc:"拳套連擊型:HP+65、MP+25、攻擊+16%、受傷-8%、移速快,普攻三段連擊第三擊踢擊加重。阿修羅霸凰拳耗盡全部MP、冷卻30秒,爆發全職業最高。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_wolf0",mountName:"土人 / 小狼犬"}},
  {id:"thief",branchIntro:"刺客是雙短劍高速連擊與劇毒爆發,流氓是背刺、卸除與偷竊水晶的控場型。兩分支夥伴都是土人 / 小狼犬。",name:"盜 賊",en:"THIEF",role:"短劍 · 快速連擊高閃避",hp:125,mp:70,sta:135,dmg:21,speed:198,dodge:.12,
-  body:"body_thief_m",head:"head_5_m",wpn:"wpn_thief_m_dagger",shield:"sh_thief_m_2101",
+  body:"body_thief_m",head:"head_thief_m",wpn:"wpn_thief_m_dagger",shield:"sh_thief_m_2101",
   stats:[["力量",8],["敏捷",10],["體力",7],["智力",5],["靈巧",9],["幸運",9]],
   pal:{accent:"#9fe870"},
-  job2:{name:"刺 客",en:"ASSASSIN",branch:"assassin",atkAct:"attack3",role:"刺客 · 雙短劍與劇毒",body:"body_assassin_m",head:"head_9_m",wpn:"wpn_assassin_m_dagger_dagger",icon:"icon_job_assassin", /* 刺客雙持不拿盾:無 shield 欄位,備戰/防禦/二轉卡都不畫盾,副手畫同一把短劍(見 drawROChar) */
+  job2:{name:"刺 客",en:"ASSASSIN",branch:"assassin",atkAct:"attack3",role:"刺客 · 雙短劍與劇毒",body:"body_assassin_m",wpn:"wpn_assassin_m_dagger_dagger",icon:"icon_job_assassin", /* 刺客雙持不拿盾:無 shield 欄位,備戰/防禦/二轉卡都不畫盾,副手畫同一把短劍(見 drawROChar) */
    hpBonus:45,mpBonus:25,dmgMul:1.16,defMul:.92,speedBonus:12,dodge:.16,
    desc:"雙短劍爆發型:HP+45、MP+25、攻擊+16%、受傷-8%、移速快、閃避16%,不拿盾、兩手各持一把相同短劍(換武器兩手同時換),普攻雙匕首連擊最快。音速投擲多段斬、心靈震波、劇毒新星。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_golem0",mountName:"土人 / 小狼犬"},
-  job2b:{name:"流 氓",en:"ROGUE",branch:"rogue",role:"流氓 · 背刺與偷竊",body:"body_rogue_m",head:"head_1_m",wpn:"wpn_rogue_m_dagger",shield:"sh_rogue_m_2101",icon:"icon_job_rogue",
+  job2b:{name:"流 氓",en:"ROGUE",branch:"rogue",role:"流氓 · 背刺與偷竊",body:"body_rogue_m",wpn:"wpn_rogue_m_dagger",shield:"sh_rogue_m_2101",icon:"icon_job_rogue",
    hpBonus:55,mpBonus:35,dmgMul:1.08,defMul:.94,speedBonus:10,dodge:.14,
    desc:"控場偷竊型:HP+55、MP+35、攻擊+8%、受傷-6%、移速快、閃避14%。背刺瞬移到敵後、強制卸除讓敵人受傷+30%、妙手空空偷竊水晶加成。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_wolf0",mountName:"土人 / 小狼犬"}},
  {id:"merchant",branchIntro:"鐵匠是鎚子重擊與武器精鍊的鍛造型,煉金術師是藥瓶投擲範圍傷害與生命體召喚的藥劑型。兩分支夥伴都是土人 / 小狼犬。",name:"商 人",en:"MERCHANT",role:"斧頭 · 水晶收益與商店折扣",hp:145,mp:80,sta:120,dmg:26,speed:172,
-  body:"body_merchant_m",head:"head_1_m",wpn:"wpn_merchant_m_axe",shield:"sh_merchant_m_2101",
+  body:"body_merchant_m",head:"head_merchant_m",wpn:"wpn_merchant_m_axe",shield:"sh_merchant_m_2101",
   stats:[["力量",9],["敏捷",6],["體力",9],["智力",7],["靈巧",8],["幸運",8]],
   pal:{accent:"#ffd98a"},
-  job2:{name:"鐵 匠",en:"BLACKSMITH",branch:"blacksmith",atkAct:"attack3",role:"鐵匠 · 鎚子重擊與精鍊",body:"body_blacksmith_m",head:"head_5_m",wpn:"wpn_blacksmith_m_mace",shield:"sh_blacksmith_m_2101",icon:"icon_job_blacksmith",
+  job2:{name:"鐵 匠",en:"BLACKSMITH",branch:"blacksmith",atkAct:"attack3",role:"鐵匠 · 鎚子重擊與精鍊",body:"body_blacksmith_m",wpn:"wpn_blacksmith_m_mace",shield:"sh_blacksmith_m_2101",icon:"icon_job_blacksmith",
    hpBonus:70,mpBonus:25,dmgMul:1.14,defMul:.90,speedBonus:6,
    desc:"鍛造型:HP+70、MP+25、攻擊+14%、受傷-10%,鎚子普攻稍慢但每擊加重。兇砍重擊、武器修理、武器精鍊、武器值最高。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_golem0",mountName:"土人 / 小狼犬"},
-  job2b:{name:"煉金術師",en:"ALCHEMIST",branch:"alchemist",atkAct:"attack3",role:"煉金術師 · 藥瓶投擲與生命體",body:"body_alchemist_m",head:"head_9_m",wpn:"wpn_alchemist_m_axe",shield:"sh_alchemist_m_2101",icon:"icon_job_alchemist",
+  job2b:{name:"煉金術師",en:"ALCHEMIST",branch:"alchemist",atkAct:"attack3",role:"煉金術師 · 藥瓶投擲與生命體",body:"body_alchemist_m",wpn:"wpn_alchemist_m_axe",shield:"sh_alchemist_m_2101",icon:"icon_job_alchemist",
    hpBonus:45,mpBonus:50,dmgMul:1.10,defMul:.93,speedBonus:8,
    desc:"藥劑型:HP+45、MP+50、攻擊+10%、受傷-7%,武器是精練過的藥瓶子,普攻投擲精練藥瓶範圍爆炸(朝游標瞄準,武器店換階換液色)。生命體召喚、藥瓶投擲、植物培養、生命倫理。夥伴土人/小狼犬二選一。",
    mountPrev:"pet_wolf0",mountName:"土人 / 小狼犬"}}
@@ -4022,7 +4027,7 @@ function groundYAt(x,fromY){let best=312;for(const p of level.platforms)
  if(x>p.x&&x<p.x+p.w&&p.y>=(fromY||0)-4&&p.y<best)best=p.y;return best}
 
 /* ---------- RO 素材載入(simonwellchang/ro-survivors-github-page) ---------- */
-const ASSET_NAMES=["body_swordsman_m","body_archer_m","body_mage_m","head_1_m","head_5_m","head_9_m",
+const ASSET_NAMES=["body_swordsman_m","body_archer_m","body_mage_m","head_warrior_m","head_archer_m","head_mage_m","head_acolyte_m","head_thief_m","head_merchant_m",
  "body_knight_m","body_hunter_m","body_wizard_m",
  "body_knight_peco_m","body_knight_peco_m1","body_knight_peco_m2","wpn_knight_peco_m_sword",
  "body_crusader_m","body_crusader_peco_m","body_crusader_peco_m1","body_crusader_peco_m2","sh_crusader_m_2101","wpn_crusader_m_sword","wpn_crusader_peco_m_sword",
@@ -4064,7 +4069,7 @@ function iconNames(){
 }
 function loadAssets(done){
  const ESS_ATLAS=new Set(["body_swordsman_m","body_archer_m","body_mage_m","body_acolyte_m","body_thief_m","body_merchant_m",
-  "head_1_m","head_5_m","head_9_m","wpn_swordsman_m_sword","wpn_archer_m_bow",
+  "head_warrior_m","head_archer_m","head_mage_m","head_acolyte_m","head_thief_m","head_merchant_m","wpn_swordsman_m_sword","wpn_archer_m_bow",
   "wpn_mage_m_rod","wpn_acolyte_m_mace","wpn_thief_m_dagger","wpn_merchant_m_axe","sh_swordsman_m_2101","sh_acolyte_m_2101","sh_thief_m_2101","sh_merchant_m_2101","cart0","poring","lunatic","fabre","poporing"]);
  const jobs=[];
  for(const n of iconNames())jobs.push({kind:"img",name:n,src:"assets/"+n+".png",ess:true});
