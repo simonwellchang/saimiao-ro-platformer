@@ -2127,7 +2127,7 @@ function gainXp(amount,x,y){
  if(ups>0){
    playSnd("levelup",.8);hitFeel(.05,4,.08,.012);
    shockwave(pl.x-G.camX,pl.y+14,.03);ringFx(pl.x,pl.y+16,"#ffd98a",true);
-   for(let j=0;j<44;j++)parts.push({x:pl.x+R(-15,15),y:pl.y+28,vx:R(-16,16),vy:R(-190,-90),
+   for(let j=0;j<20;j++)parts.push({x:pl.x+R(-15,15),y:pl.y+28,vx:R(-16,16),vy:R(-190,-90),
      life:R(.5,1),max:1,col:j%2?"#ffd98a":"#c99aff",size:R(1.6,3),grav:-70});
    addText(pl.x,pl.y-30,"LEVEL UP! Lv "+G.lv,"#ffd98a",true);
    if(G.lv>=50&&!G.advanced)addText(pl.x,pl.y-48,"Lv50 達成!過關商店可二轉","#ffe9b0",true);
@@ -2294,23 +2294,37 @@ function playSnd(name,vol){if(G.muted)return;const f=SND_FILES[name];if(!f)retur
   if(AC)decodeSfx(); /* buffer 尚未解碼完:觸發解碼,本次先走 <audio> 後備 */
   let a=sndPool[name];if(!a){a=new Audio("assets/"+f+".wav");a.preload="auto";sndPool[name]=a}
   const c=a.cloneNode();c.volume=clamp(v,0,1)*(G.sfxVol??.9);c.play().catch(()=>{})}catch(e){}}
-let bgmEl=null,bgmName="",bgmCur="",bgmStopped=false,bgmDuck=1,bgmTimer=null;
+/* BGM 永遠只有一個 <audio> 元素、同一時間只播一首:所有畫面切換
+   (標題/選角/技能選擇=bgm_title、關卡=level.bgm、Boss 警戒=bgm_boss、
+   商店=bgm_prontera、死亡=stopBgm、結局/回標題=bgm_title)都經 playBgm 換曲。
+   換曲淡出用「時間」不用音量讀值:iOS Safari 的 media volume 唯讀(永遠 1),
+   舊寫法等 volume 降到 .02 才切 src,在 iPhone 上永遠不換曲,
+   標題音樂因此一路播進遊戲。現在淡出 260ms 後無條件切換。 */
+let bgmEl=null,bgmName="",bgmCur="",bgmStopped=false,bgmDuck=1,bgmTimer=null,bgmFadeUntil=0,bgmFadeInUntil=0;
 function bgmTargetVol(){return G.muted?0:(G.bgmVol??.55)*bgmDuck}
-function playBgm(name){bgmName=name;bgmStopped=false;
+function playBgm(name){if(name!==bgmName)bgmFadeUntil=0;bgmName=name;bgmStopped=false;
  if(!bgmEl){bgmEl=new Audio();bgmEl.loop=true;bgmEl.preload="auto";bgmEl.volume=0}
  bgmStep();if(!bgmTimer)bgmTimer=setInterval(bgmStep,50)}
 function bgmStep(){const el=bgmEl;if(!el)return;
- if(bgmStopped){if(!el.paused)el.pause();
+ if(bgmStopped){bgmFadeUntil=0;if(!el.paused)el.pause();
   if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}return}
- if(bgmCur!==bgmName){ /* 換曲:先淡出舊曲再切換 */
-  if(!el.paused&&el.volume>.02){el.volume=Math.max(0,el.volume-.08);return}
-  bgmCur=bgmName;el.src="assets/"+bgmName+".mp3";el.volume=0;
+ if(bgmCur!==bgmName){ /* 換曲:舊曲淡出 260ms(桌面有效;iOS 音量唯讀則直接切),到時無條件換 src */
+  const now=performance.now();
+  if(!el.paused&&bgmCur){if(!bgmFadeUntil)bgmFadeUntil=now+260;
+   el.volume=Math.max(0,el.volume-.09);
+   if(now<bgmFadeUntil)return}
+  bgmFadeUntil=0;bgmCur=bgmName;el.pause();
+  el.src="assets/"+bgmName+".mp3";el.volume=0;bgmFadeInUntil=performance.now()+800;
   el.play().catch(()=>{});return}
- if(el.paused&&audioUnlocked)el.play().catch(()=>{});
+ if(el.paused&&audioUnlocked){el.play().catch(()=>{});bgmFadeInUntil=performance.now()+800}
  const tv=bgmTargetVol();
- if(Math.abs(el.volume-tv)>.01)el.volume+=Math.sign(tv-el.volume)*Math.min(.05,Math.abs(tv-el.volume));
+ /* 淡入限時 800ms:iOS 音量唯讀永遠到不了目標值,逾時就停計時器不空轉 */
+ if(Math.abs(el.volume-tv)>.01&&performance.now()<bgmFadeInUntil)
+  el.volume+=Math.sign(tv-el.volume)*Math.min(.05,Math.abs(tv-el.volume));
  else if(!el.paused&&bgmTimer){clearInterval(bgmTimer);bgmTimer=null}}
 function stopBgm(){bgmStopped=true;bgmStep()}
+window.__bgmState=()=>({want:bgmName,cur:bgmCur,stopped:bgmStopped,
+ paused:bgmEl?bgmEl.paused:null,src:bgmEl?bgmEl.src:"",vol:bgmEl?bgmEl.volume:null});
 function setBgmDuck(d){bgmDuck=d;if(bgmEl&&!bgmEl.paused)bgmEl.volume=bgmTargetVol()}
 function applyVolumes(){if(bgmEl)bgmEl.volume=bgmTargetVol();
  if(master)master.gain.value=G.muted?0:(G.sfxVol??.9)}
@@ -2477,12 +2491,12 @@ function moveBody(e,dt){
 }
 const dampF=(rate,dt)=>1-Math.exp(-rate*dt);
 
-/* ---------- 特效:RO 式華麗技能 VFX ----------
-   元素調色盤 + 施法魔法陣(地面雙環/反向旋轉符文/內星芒,全空心不遮角色)
-   + 釋放爆發/投射拖尾/命中星芒/衝擊環,依 tier 與大招分級閃光震屏。
-   手機(touchMode)粒子量縮放 fxN 且總量上限 fxCap,桌面全開。 */
-function fxCap(){return touchMode?430:950}
-function fxN(n){return n<=2?n:Math.max(2,Math.round(n*(touchMode?.55:1)))}
+/* ---------- 特效:RO 式技能 VFX(清爽版) ----------
+   元素調色盤 + 施法魔法陣(地面單環+符文刻痕,全空心不遮角色)
+   + 釋放爆發/投射拖尾/命中星芒,依 tier 與大招分級。大招保留氣勢,
+   一般招式只留主特效:粒子量約舊版四成(fxN),總量上限 fxCap。 */
+function fxCap(){return touchMode?220:420}
+function fxN(n){return n<=2?n:Math.max(2,Math.round(n*(touchMode?.26:.42)))}
 const ELEM={fire:["#fff3c9","#ffd23c","#ff7a2e"],ice:["#ffffff","#9fe8ff","#4db8e8"],
  bolt:["#ffffff","#ffe95c","#ffb84d"],holy:["#ffffff","#fff3c9","#ffd98a"],
  heal:["#ffffff","#c9f2a8","#7ed957"],poison:["#eaffd0","#9fe870","#4da832"],
@@ -2528,22 +2542,23 @@ function addText(x,y,str,col,big){texts.push({x,y,str,col:col||"#f4ecd8",life:1.
 function burst(x,y,n,col,dir,spd,life){n=fxN(n);for(let i=0;i<n;i++){const a=R(-1.15,1.15)+(dir>0?0:Math.PI),v=R(spd*.35,spd);
  parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-46,life:R(life*.45,life),max:life,col,size:R(1,2.8),grav:380})}}
 /* 斬擊弧:月牙弧線掃過(繪製見 fx 層),0.16 秒消失 */
-function slashFx(x,y,dir,col,crit){const n=crit?4:3;for(let i=0;i<n;i++)
- parts.push({x:x+R(-3,3),y:y+R(-7,7),vx:dir*R(24,54),vy:R(-12,12),life:.16,max:.16,col,
- size:crit?3:2.2,grav:0,slash:true,dir,ang:R(.5,1)*(i%2?1:-1),len:R(17,crit?38:26)})}
+function slashFx(x,y,dir,col,crit){const n=crit?3:2;for(let i=0;i<n;i++)
+ parts.push({x:x+R(-3,3),y:y+R(-7,7),vx:dir*R(24,54),vy:R(-12,12),life:.14,max:.14,col,
+ size:crit?2.6:2,grav:0,slash:true,dir,ang:R(.5,1)*(i%2?1:-1),len:R(14,crit?30:21)})}
 /* 細環衝擊波:空心雙環快速擴散淡出(不是填滿的橢圓);flat=地面橢圓環 */
-function ringFx(x,y,col,big,flat){parts.push({x,y,vx:0,vy:0,life:.3,max:.3,col,size:2,grav:0,ring:true,r1:big?44:26,flat:!!flat})}
-function shockwave(sx,sy,strength){G.rings.push({x:sx/W,y:sy/H,r:0,s:strength});if(G.rings.length>4)G.rings.shift()}
-function hitFeel(stop,shake,flash,ab){G.hitstop=Math.max(G.hitstop,stop);G.shake=Math.max(G.shake,shake);
- G.flash=Math.max(G.flash,flash||0);G.ab=Math.max(G.ab,Math.min(.008,(ab||0)*.35))} /* 色差只作短暫衝擊感,上限壓低不糊人物 */
+function ringFx(x,y,col,big,flat){parts.push({x,y,vx:0,vy:0,life:.22,max:.22,col,size:2,grav:0,ring:true,r1:big?32:19,flat:!!flat})}
+function shockwave(sx,sy,strength){G.rings.push({x:sx/W,y:sy/H,r:0,s:strength*.45});if(G.rings.length>3)G.rings.shift()}
+function hitFeel(stop,shake,flash,ab){G.hitstop=Math.max(G.hitstop,stop*.75);G.shake=Math.max(G.shake,shake*.55);
+ G.flash=Math.max(G.flash,(flash||0)*.5);G.ab=Math.max(G.ab,Math.min(.004,(ab||0)*.2))} /* 震屏/閃光/色差全面收斂,大招仍有感但不糊畫面 */
 /* 地面魔法陣:雙環+反向旋轉符文刻痕+內五芒星,空心描邊,角色本體完全可讀 */
-function magicCircle(x,y,col,r,dur,big){parts.push({x,y,vx:0,vy:0,life:dur,max:dur,col,
- size:2,grav:0,circle:true,r:r||44,big:!!big,rot:R(0,6.28)})}
+function magicCircle(x,y,col,r,dur,big){const rr=(r||44)*(dur>=2?1:big?.8:.68); /* 長效領域陣(火牆/聖域)半徑=實際範圍不縮,施法陣縮小 */
+ parts.push({x,y,vx:0,vy:0,life:dur,max:dur,col,
+ size:2,grav:0,circle:true,r:rr,big:!!big,rot:R(0,6.28)})}
 /* 光柱:聖光/增益/驅魔落點的垂直光束(半透明分層,不填滿遮人) */
 function beamFx(x,y,col,h,dur,w){parts.push({x,y,vx:0,vy:0,life:dur||.45,max:dur||.45,col,
- size:2,grav:0,beam:true,h:h||130,w:w||22})}
-function glowFx(x,y,col,r,dur){parts.push({x,y,vx:0,vy:0,life:dur||.3,max:dur||.3,col,
- size:2,grav:0,glow:true,r:r||34})}
+ size:2,grav:0,beam:true,h:(h||130)*.85,w:(w||22)*.72})}
+function glowFx(x,y,col,r,dur){parts.push({x,y,vx:0,vy:0,life:(dur||.3)*.8,max:(dur||.3)*.8,col,
+ size:2,grav:0,glow:true,r:(r||34)*.68})}
 /* 上升符文菱形/音符光點 */
 function runeFx(x,y,col,n,spread,up){n=fxN(n);for(let i=0;i<n;i++){const a=R(0,6.28),rr=R(4,spread||26);
  parts.push({x:x+Math.cos(a)*rr,y:y+Math.sin(a)*rr*.35,vx:R(-9,9),vy:R(-(up||78),-(up||78)*.45),
@@ -2553,21 +2568,21 @@ function shardFx(x,y,col,n,spd){n=fxN(n);for(let i=0;i<n;i++)
  parts.push({x:x+R(-8,8),y,vx:R(-spd,spd)*.45,vy:R(-spd,-spd*.55),life:R(.4,.75),max:.75,
   col,size:R(3,5.5),grav:520,shard:true,rot:R(-.4,.4)})}
 /* 元素爆發:三色火花+放射速度線+上升餘燼/光塵 */
-function elemBurst(x,y,pal,n,spd,life,dir){n=fxN(n);
+function elemBurst(x,y,pal,n,spd,life,dir){n=fxN(n);life*=.78;spd*=.85;
  for(let i=0;i<n;i++){const a=dir?R(-1.25,1.25)+(dir>0?0:Math.PI):R(0,6.28),v=R(spd*.3,spd);
   parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:R(life*.45,life),max:life,
    col:pal[i%3],size:R(1.2,3),grav:300})}
- const m=fxN(Math.round(n*.4));
+ const m=fxN(Math.round(n*.16));
  for(let i=0;i<m;i++){const a=dir?R(-1,1)+(dir>0?0:Math.PI):R(0,6.28);
   parts.push({x,y,vx:Math.cos(a)*spd*.55,vy:Math.sin(a)*spd*.55,life:.22,max:.22,
-   col:pal[1],size:1.8,grav:0,streak:true,dir:Math.cos(a)>=0?1:-1,len:R(13,24),ang:a})}
- runeFx(x,y,pal[1],Math.round(n*.3),20,64)}
+   col:pal[1],size:1.6,grav:0,streak:true,dir:Math.cos(a)>=0?1:-1,len:R(9,16),ang:a})}
+ runeFx(x,y,pal[1],Math.round(n*.14),16,56)}
 /* 命中星芒:放射短線由命中點炸開,怪物輪廓不被遮 */
-function impactFx(x,y,col,dir,big){const n=big?9:6;
+function impactFx(x,y,col,dir,big){const n=big?6:4;
  for(let i=0;i<n;i++){const a=(dir?R(-1.3,1.3)+(dir>0?0:Math.PI):R(0,6.28));
-  parts.push({x,y,vx:0,vy:0,life:.18,max:.18,col:i%3?"#ffffff":col,size:big?2.2:1.7,
-   grav:0,star:true,ang:a,len:R(13,big?30:20)})}
- glowFx(x,y,col,big?30:19,.2)}
+  parts.push({x,y,vx:0,vy:0,life:.15,max:.15,col:i%3?"#ffffff":col,size:big?2:1.5,
+   grav:0,star:true,ang:a,len:R(10,big?22:15)})}
+ glowFx(x,y,col,big?22:14,.18)}
 /* 施法起手(全技能共用):依姿勢給魔法陣/光柱/匯聚光塵,釋放點再爆發。
    cast=完整魔法陣+匯聚;ready=魔法陣+光柱(增益);attack=小陣+武器弧光。
    AoE 招另畫實際範圍地面陣;大招陣更大、釋放閃光震屏更強。 */
@@ -2576,31 +2591,28 @@ function skillVfxStart(sk,face){
  const pal=elemPal(sk),big=BIG_SKILLS.has(sk.key),tier=sk.tier||1;
  pl.castCol=pal[1];pl.castPal=pal;pl.castRgb=hexRgb(pal[1]);
  const feetY=pl.y+pl.h-2,handX=pl.x+face*15,handY=pl.y+10;
- const r=big?62:tier===2?50:42;
+ const r=big?56:tier===2?44:36;
  if(sk.pose==="cast"||sk.pose==="ready"){
-  magicCircle(pl.x,feetY,pal[1],r,sk.dur+.38,big);
-  if(big)magicCircle(pl.x,feetY,pal[2],r*1.35,sk.dur+.38,true);
-  runeFx(pl.x,feetY-4,pal[1],big?20:13,r*.8,92);
-  for(let i=0;i<fxN(big?22:14);i++){const a=R(0,6.28),rr=R(30,58);
+  magicCircle(pl.x,feetY,pal[1],r,sk.dur+.3,big);
+  runeFx(pl.x,feetY-4,pal[1],big?14:9,r*.7,80);
+  for(let i=0;i<fxN(big?16:10);i++){const a=R(0,6.28),rr=R(24,44);
    parts.push({x:pl.x+Math.cos(a)*rr,y:handY+Math.sin(a)*rr*.55,
     vx:-Math.cos(a)*rr*1.7,vy:-Math.sin(a)*rr*.9-16,life:R(.28,.5),max:.5,
     col:pal[i%3],size:R(1.3,2.4),grav:0})}
-  if(sk.pose==="ready"||SK_ELEM[sk.key]==="holy"||SK_ELEM[sk.key]==="heal")
-   beamFx(pl.x,feetY,pal[1],big?165:128,sk.dur+.22,big?30:22);
- }else{
-  magicCircle(pl.x,feetY,pal[1],r*.8,.42,big);
-  runeFx(pl.x,feetY-4,pal[1],9,r*.6,76);
+  if(SK_ELEM[sk.key]==="holy"||SK_ELEM[sk.key]==="heal")
+   beamFx(pl.x,feetY,pal[1],big?150:112,sk.dur+.18,big?26:19);
+ }else{ /* 攻擊姿勢招式不畫施法陣,只留少量上升光點 */
+  runeFx(pl.x,feetY-4,pal[1],6,r*.5,66);
  }
- if(AOE_R[sk.key])magicCircle(pl.x,feetY,pal[1],AOE_R[sk.key],.55,big);
- glowFx(handX,handY,pal[1],big?42:28,.32);
+ if(AOE_R[sk.key])magicCircle(pl.x,feetY,pal[1],AOE_R[sk.key],.42,big);
+ glowFx(handX,handY,pal[1],big?32:20,.26);
  const relT=Math.max(.14,sk.dur*.55);
  later(relT,()=>{if(!pl||pl.dead)return;
   const bx=sk.pose==="attack"?pl.x+face*30:pl.x,by=pl.y+13;
-  elemBurst(bx,by,pal,big?46:tier===2?32:22,big?300:240,.55,sk.pose==="attack"?face:0);
-  ringFx(bx,by,pal[1],big||tier===2);
-  if(tier===2||big)shockwave(bx-G.camX,by,big?.036:.022);
-  if(big)hitFeel(0,4.5,.09,.01);else if(tier===2)hitFeel(0,0,.03,0);
-  if(sk.pose!=="attack")runeFx(pl.x,feetY-6,pal[0],big?16:10,r*.7,110);
+  elemBurst(bx,by,pal,big?34:tier===2?24:16,big?280:220,.5,sk.pose==="attack"?face:0);
+  if(big||tier===2)ringFx(bx,by,pal[1],big);
+  if(big){shockwave(bx-G.camX,by,.03);hitFeel(0,3.5,.06,.008)}
+  if(sk.pose!=="attack")runeFx(pl.x,feetY-6,pal[0],big?10:6,r*.6,92);
  });
 }
 
@@ -2805,7 +2817,7 @@ function castSpell(slot){
   later(.24,()=>{if(pl.dead)return;SFX.bow();hitFeel(.03,4,0,.008);
    shootAim(820,54,"arrow",{life:1.2,r:5,pierce:true,hitSet:new Set(),kb:340,col:"#c99aff"}); /* 魅影箭朝游標貫穿 */
    burst(pl.x+pl.face*20,pl.y+11,16,"#c99aff",pl.face,210,.35)})}
- else if(k==="flasher"){playSnd("trapon",.9);playSnd("magnus",.85);G.flash=Math.max(G.flash,.28);
+ else if(k==="flasher"){playSnd("trapon",.9);playSnd("magnus",.85);G.flash=Math.max(G.flash,.15);
   shockwave(pl.x-G.camX,pl.y+14,.034);ringFx(pl.x,pl.y+14,"#fff3c9",true);
   sparks(pl.x,pl.y+14,52,"#fff3c9",260,.6,60);
   for(const e of foes)if(e.state!=="dead"&&Math.hypot(e.x-pl.x,e.y+e.h/2-(pl.y+15))<138){
@@ -3272,11 +3284,11 @@ function hurtFoe(e,dmg,dir,kind){
  const col=crit>1?"#ffd23c":(cols[kind]||"#dfe9ff");
  e.flashCol=crit>1?"#ffb84d":col; /* 輪廓閃爍第二段的顏色:元素色/暴擊金 */
  const hx=e.x-dir*Math.min(e.w*.42,16),hy=e.y+e.h-Math.min(e.top*.48,40); /* 命中點在迎擊側身形中段 */
- burst(hx,hy,crit>1?26:16,col,dir,crit>1?290:225,.45);
- burst(hx,hy,crit>1?10:6,"#ffffff",dir,165,.26);
+ burst(hx,hy,crit>1?22:14,col,dir,crit>1?270:210,.4);
+ if(crit>1)burst(hx,hy,8,"#ffffff",dir,165,.24);
  slashFx(hx,hy,dir,col,crit>1);
  impactFx(hx,hy,col,dir,crit>1||dmg>=70);
- ringFx(hx,hy,col,crit>1||e.boss);
+ if(crit>1||e.boss)ringFx(hx,hy,col,crit>1||e.boss);
  if(kind==="fire")runeFx(hx,hy,"#ffd23c",5,12,86); /* 餘燼上飄 */
  else if(kind==="ice"||kind==="water")shardFx(hx,hy+8,col,5,190); /* 冰晶/水花碎片 */
  else if(kind==="bolt"||kind==="arcane")runeFx(hx,hy,col,5,14,64);
@@ -3398,9 +3410,9 @@ function updatePlayer(dt){
  if(tap("roll"))tryRoll(dir||pl.face);
  if(pl.rollT>0){pl.rollT-=dt;const k=1-pl.rollT/.42;pl.vx=pl.rollDir*(isMounted()?445:330)*(1-.55*k*k); /* 騎乘時翻滾=騎寵衝刺,更快更遠 */
    /* 翻滾特效:塵土 + 速度線(不用全身體殘影,fx 層 dither 會讓它看起來像第二個人) */
-   if(Math.random()<.85)parts.push({x:pl.x-pl.rollDir*R(4,12),y:pl.y+R(6,26),
+   if(Math.random()<.4)parts.push({x:pl.x-pl.rollDir*R(4,12),y:pl.y+R(6,26),
      vx:-pl.rollDir*R(60,130),vy:R(-8,8),life:R(.16,.3),max:.3,col:"#bfe3ff",size:1,grav:0,streak:true,dir:pl.rollDir});
-   if(pl.onGround&&Math.random()<.6)dust(pl.x-pl.rollDir*8,pl.y+pl.h,1);
+   if(pl.onGround&&Math.random()<.3)dust(pl.x-pl.rollDir*8,pl.y+pl.h,1);
  }
  else if(pl.state!=="stagger"){
    const spd=playerMoveSpeed()*(pl.guarding?.35:1)*(joyState.mag>0?.45+.55*joyState.mag:1); /* 騎寵移速加成含上限;搖桿推越遠跑越快 */
@@ -3481,7 +3493,7 @@ function updatePlayer(dt){
    else{pl.flaskG--;pl.poisonT=0;pl.poisonTick=0;pl.poisonKind=null;pl.drinkT=.5;SFX.flask();auraFx("#9fe870",24);
    addText(pl.x,pl.y-8,"解毒!","#9fe870",true);updateHud()}}
  if(pl.poisonT>0){pl.poisonT-=dt;pl.poisonTick+=dt;
-   if(Math.random()<dt*10)parts.push({x:pl.x+R(-8,8),y:pl.y+R(2,26),vx:R(-14,14),vy:R(-44,-18),
+   if(Math.random()<dt*4)parts.push({x:pl.x+R(-8,8),y:pl.y+R(2,26),vx:R(-14,14),vy:R(-44,-18),
      life:.6,max:.6,col:"#9fe870",size:2,grav:-50});
    while(pl.poisonTick>=POISON_TICK_T-1e-9){pl.poisonTick-=POISON_TICK_T; /* 每 2 秒一跳,不疊加:一般 -1、劇毒 -10 */
      const tickDmg=pl.poisonKind==="deadly"?DEADLY_POISON_TICK_DMG:POISON_TICK_DMG;
@@ -4092,22 +4104,21 @@ function updateProjs(dt){
    p.x+=p.vx*dt;p.y+=p.vy*dt;
    /* 投射拖尾:依元素分型(火焰餘燼/冰晶水滴/奧術符文/箭風線/盾光/地波碎屑/酸液滴);
       手機以機率縮放,配合 fxCap 總量上限不掉幀 */
-   const tm=touchMode?.55:1;
+   const tm=touchMode?.26:.48;
    if(p.kind==="fireball"||p.kind==="firearrow"){
-     if(Math.random()<.95*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:-p.vx*.12+R(-18,18),vy:R(-38,-6),life:R(.24,.42),max:.42,col:p.col||(Math.random()<.5?"#ff7a2e":"#ffd23c"),size:R(2,4.2),grav:-70});
-     if(Math.random()<.4*tm)parts.push({x:p.x,y:p.y,vx:R(-26,26),vy:R(-64,-28),life:R(.4,.7),max:.7,col:"#ffd23c",size:R(1.2,2),grav:-40,diamond:true,rot:R(0,6.28)})}
-   else if(p.kind==="wave"){if(Math.random()<.95*tm)dust(p.x,p.y+8,2);
-     if(Math.random()<.5*tm)shardFx(p.x,p.y+10,"#e0b080",1,170)}
+     if(Math.random()<.95*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:-p.vx*.12+R(-14,14),vy:R(-30,-6),life:R(.15,.27),max:.27,col:p.col||(Math.random()<.5?"#ff7a2e":"#ffd23c"),size:R(1.8,3.4),grav:-70})}
+   else if(p.kind==="wave"){if(Math.random()<.8*tm)dust(p.x,p.y+8,2);
+     if(Math.random()<.3*tm)shardFx(p.x,p.y+10,"#e0b080",1,170)}
    else if(p.kind==="icebolt"||p.kind==="water"){
-     if(Math.random()<.9*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:-p.vx*.08,vy:R(6,30),life:R(.22,.4),max:.4,col:p.kind==="water"?"#7fd4ff":"#9fe8ff",size:R(2,3.4),grav:60,diamond:true,rot:R(0,6.28)})}
+     if(Math.random()<.9*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:-p.vx*.08,vy:R(6,30),life:R(.14,.26),max:.26,col:p.kind==="water"?"#7fd4ff":"#9fe8ff",size:R(1.8,2.8),grav:60,diamond:true,rot:R(0,6.28)})}
    else if(p.kind==="arcane"||p.kind==="bolt_mage"||p.kind==="note"){
-     if(Math.random()<.92*tm)parts.push({x:p.x+R(-4,4),y:p.y+R(-4,4),vx:-p.vx*.1+R(-12,12),vy:R(-26,4),life:R(.26,.48),max:.48,col:p.col||(p.kind==="arcane"?"#c99aff":"#7fd4ff"),size:R(2,3.6),grav:-26,diamond:true,rot:R(0,6.28)})}
+     if(Math.random()<.92*tm)parts.push({x:p.x+R(-4,4),y:p.y+R(-4,4),vx:-p.vx*.1+R(-12,12),vy:R(-26,4),life:R(.16,.3),max:.3,col:p.col||(p.kind==="arcane"?"#c99aff":"#7fd4ff"),size:R(1.8,3),grav:-26,diamond:true,rot:R(0,6.28)})}
    else if(p.kind==="arrow"){
-     if((p.pierce||p.col||p.rain)&&Math.random()<.85*tm)parts.push({x:p.x,y:p.y,vx:0,vy:0,life:.18,max:.18,col:p.col||"#c9d8e8",size:1.7,grav:0,streak:true,dir:Math.sign(p.vx)||1,len:p.pierce?26:17,ang:Math.atan2(p.vy,p.vx)})}
+     if((p.pierce||p.col||p.rain)&&Math.random()<.7*tm)parts.push({x:p.x,y:p.y,vx:0,vy:0,life:.13,max:.13,col:p.col||"#c9d8e8",size:1.5,grav:0,streak:true,dir:Math.sign(p.vx)||1,len:p.pierce?19:12,ang:Math.atan2(p.vy,p.vx)})}
    else if(p.kind==="shield"){
-     if(Math.random()<.8*tm)parts.push({x:p.x+R(-6,6),y:p.y+R(-6,6),vx:-p.vx*.14,vy:R(-16,16),life:R(.2,.38),max:.38,col:"#dbe7ff",size:R(1.6,2.8),grav:0,diamond:true,rot:R(0,6.28)})}
+     if(Math.random()<.8*tm)parts.push({x:p.x+R(-6,6),y:p.y+R(-6,6),vx:-p.vx*.14,vy:R(-16,16),life:R(.13,.24),max:.24,col:"#dbe7ff",size:R(1.5,2.4),grav:0,diamond:true,rot:R(0,6.28)})}
    else if(p.kind==="acid"){
-     if(Math.random()<.85*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:R(-14,14),vy:R(10,44),life:R(.24,.44),max:.44,col:p.col||"#9fe870",size:R(1.8,3.2),grav:190,diamond:true,rot:R(0,6.28)})}
+     if(Math.random()<.85*tm)parts.push({x:p.x+R(-3,3),y:p.y+R(-3,3),vx:R(-14,14),vy:R(10,44),life:R(.15,.28),max:.28,col:p.col||"#9fe870",size:R(1.6,2.7),grav:190,diamond:true,rot:R(0,6.28)})}
    // 撞牆/地面
    for(const s of level.platforms)if(p.x>s.x&&p.x<s.x+s.w&&p.y>s.y&&p.y<s.y+s.h){
      if(p.rain&&s.type!=="ground")continue; /* 箭雨穿過浮台落下,不被平台擋住 */
@@ -4135,23 +4146,20 @@ function updateProjs(dt){
 function explode(p){if(p.kind!=="fireball"&&p.kind!=="firearrow"&&p.kind!=="acid")return;
  const boomK=clamp((p.boom||62)/62,.8,1.6); /* 隕石等大範圍爆炸特效等比放大 */
  if(p.kind==="acid"){playSnd("coin2",.5);
-  glowFx(p.x,p.y,p.col||"#9fe870",44*boomK,.34);
-  elemBurst(p.x,p.y,["#eaffd0",p.col||"#9fe870","#4da832"],Math.round(38*boomK),250,.6,0);
-  sparks(p.x,p.y,30,p.col||"#9fe870",220,.55,260);
-  runeFx(p.x,p.y,p.col||"#9fe870",10,22,96); /* 酸液泡泡上浮 */
-  ringFx(p.x,p.y,p.col||"#9fe870",true);ringFx(p.x,p.y,"#eaffd0",false);
+  glowFx(p.x,p.y,p.col||"#9fe870",36*boomK,.3);
+  elemBurst(p.x,p.y,["#eaffd0",p.col||"#9fe870","#4da832"],Math.round(28*boomK),230,.55,0);
+  sparks(p.x,p.y,16,p.col||"#9fe870",200,.5,260);
+  ringFx(p.x,p.y,p.col||"#9fe870",true);
   shockwave(p.x-G.camX,p.y,.02*boomK);hitFeel(.03,4,.04,.008);
   if(p.team==="pl"){for(const e of foes)if(e.state!=="dead"&&Math.hypot(e.x-p.x,e.y+e.h/2-p.y)<(p.boom||56)){
     hurtFoe(e,p.dmg,Math.sign(e.x-p.x||1),"arcane");if(p.poison)poisonFoe(e,5,8)}
    for(const c of crates)if(!c.broken&&Math.abs(c.x-p.x)<(p.boom||56))hurtCrate(c,p.dmg,Math.sign(c.x-p.x||1))}
   return}
  SFX.fire();
- glowFx(p.x,p.y,p.col||"#ff8a3c",52*boomK,.36);
- elemBurst(p.x,p.y,p.col?["#ffffff",p.col,p.col]:ELEM.fire,Math.round(44*boomK),290,.65,0);
- sparks(p.x,p.y,34,p.col||"#ff7a2e",250,.6,140);
- sparks(p.x,p.y,18,p.col||"#ffd23c",165,.45,40);
- runeFx(p.x,p.y,"#ffd23c",9,20,110); /* 餘燼升騰 */
- ringFx(p.x,p.y,p.col||"#ff9a3c",true);ringFx(p.x,p.y,"#fff3c9",false);
+ glowFx(p.x,p.y,p.col||"#ff8a3c",42*boomK,.32);
+ elemBurst(p.x,p.y,p.col?["#ffffff",p.col,p.col]:ELEM.fire,Math.round(32*boomK),260,.58,0);
+ sparks(p.x,p.y,18,p.col||"#ff7a2e",220,.52,140);
+ ringFx(p.x,p.y,p.col||"#ff9a3c",true);
  impactFx(p.x,p.y,p.col||"#ffd23c",0,boomK>1.15);
  shockwave(p.x-G.camX,p.y,.022*boomK);hitFeel(.035,5,.05*boomK,.01);
  /* 注意括號:少了大括號 else 會配到內層 for 的 if,敵方火球爆炸永遠不傷玩家(曾發生) */
@@ -4171,7 +4179,7 @@ function tick(){
  // 相機
  const tx=clamp(pl.x-W/2+pl.face*46,0,Math.max(0,level.width-W));
  G.camX=lerp(G.camX,tx,dampF(5,dt));
- G.shake*=Math.exp(-9*STEP);G.flash*=Math.exp(-7*STEP);
+ G.shake*=Math.exp(-11*STEP);G.flash*=Math.exp(-9*STEP);
  G.ab=G.ab*Math.exp(-6*STEP);if(G.ab<.0004)G.ab=0;
  for(const r of G.rings){r.r+=1.5*STEP;r.s*=Math.exp(-3.2*STEP)}
  G.rings=G.rings.filter(r=>r.s>.0005);
@@ -4194,16 +4202,15 @@ function updateFx(dt){
  /* 突進技能殘影速度線(致命一擊/衝鋒/盾衝/音速/連環掌等):元素色拖尾 */
  if(pl&&!pl.dead&&pl.skillT>0&&Math.abs(pl.vx)>320&&G.screen==="play"){
   const dir=Math.sign(pl.vx),col=pl.castCol||"#ffd98a";
-  for(let i=0;i<(touchMode?1:2);i++)
-   parts.push({x:pl.x-dir*R(6,20),y:pl.y+R(2,28),vx:-dir*70,vy:0,life:.22,max:.22,
-    col,size:2,grav:0,streak:true,dir,len:R(20,34),ang:dir>0?0:Math.PI});
-  if(Math.random()<.5)parts.push({x:pl.x-dir*14,y:pl.y+R(4,26),vx:-dir*40,vy:R(-18,6),
+  parts.push({x:pl.x-dir*R(6,20),y:pl.y+R(2,28),vx:-dir*70,vy:0,life:.16,max:.16,
+    col,size:1.8,grav:0,streak:true,dir,len:R(14,24),ang:dir>0?0:Math.PI});
+  if(Math.random()<.2)parts.push({x:pl.x-dir*14,y:pl.y+R(4,26),vx:-dir*40,vy:R(-18,6),
    life:.34,max:.34,col,size:R(2.2,3.4),grav:0,diamond:true,rot:R(0,6.28)})}
  for(const t of texts){t.life-=dt;t.y+=t.vy*dt;t.vy*=Math.exp(-3*dt)}
  texts=texts.filter(t=>t.life>0);
  for(const b of bolts)b.life-=dt;bolts=bolts.filter(b=>b.life>0);
  if(level&&level.rain&&Math.random()<level.rain*.9)parts.push({x:G.camX+R(-30,W+30),y:-6,vx:-70,vy:430,life:.85,max:.85,col:"#9fc4e8",size:1,grav:0,rain:true});
- if(Math.random()<.25)parts.push({x:G.camX+R(0,W),y:R(40,300),vx:R(-8,8),vy:R(-12,-3),life:R(1.4,2.6),max:2.6,col:"#c9cede",size:1,grav:0,mote:true});
+ if(Math.random()<.1)parts.push({x:G.camX+R(0,W),y:R(40,300),vx:R(-8,8),vy:R(-12,-3),life:R(1.4,2.6),max:2.6,col:"#c9cede",size:1,grav:0,mote:true});
 }
 </script>
 <script>
@@ -5163,9 +5170,9 @@ function render(){
      const col=pt.kind==="nature"?"rgb(90,230,140)":pt.kind==="lava"?"rgb(255,140,60)":"rgb(110,225,255)";
      lightDot(x,252,130,col,.42);glowLayerDot(x,252,80,col,.34)}
    if(pl){lightDot(pl.x-cam,pl.y+14,88,"rgb(190,205,255)",.16);
-     if(pl.castT>0)glowLayerDot(pl.x-cam+pl.face*16,pl.y+8,46,pl.castRgb||"rgb(160,120,255)",.6)}
-   for(const p of projs)if(p.kind==="fireball"){lightDot(p.x-cam,p.y,74,"rgb(255,150,60)",.8);
-     glowLayerDot(p.x-cam,p.y,40,"rgb(255,120,40)",.7)}
+     if(pl.castT>0)glowLayerDot(pl.x-cam+pl.face*16,pl.y+8,32,pl.castRgb||"rgb(160,120,255)",.3)}
+   for(const p of projs)if(p.kind==="fireball"){lightDot(p.x-cam,p.y,58,"rgb(255,150,60)",.5);
+     glowLayerDot(p.x-cam,p.y,30,"rgb(255,120,40)",.4)}
    for(const pk of pickups)if(!pk.taken)glowLayerDot(pk.x-cam,pk.y,30,"rgb(110,200,255)",.45);
  }else{lightDot(96,248,88,"rgb(255,200,120)",.3);glowLayerDot(86,244,44,"rgb(255,170,80)",.3)}
  /* fx 層:粒子/投射物/閃電/浮字(不被光影影響) */
@@ -5177,24 +5184,21 @@ function render(){
    else if(p.circle){ /* RO 魔法陣:外雙環+反向旋轉符文刻痕+內五芒星,全空心描邊 */
      const k=1-a,grow=1-Math.pow(1-Math.min(1,k*3.2),3);
      const fade=Math.min(1,p.life/.28,k*6+.25),r=p.r*grow,sq=.30;
-     const rot=(p.rot||0)+G.time*(p.big?1.5:2.1);
-     f.save();f.globalAlpha=.92*fade;f.strokeStyle=p.col;f.lineCap="round";
-     glowDot(f,x,p.y,r*.9,p.col,.16*fade);
-     f.lineWidth=2.3;f.beginPath();f.ellipse(x,p.y,r,r*sq,0,0,6.29);f.stroke();
-     f.lineWidth=1.2;f.beginPath();f.ellipse(x,p.y,r*.8,r*.8*sq,0,0,6.29);f.stroke();
-     f.lineWidth=1;f.beginPath();f.ellipse(x,p.y,r*.6,r*.6*sq,0,0,6.29);f.stroke();
-     const ticks=p.big?16:12;f.lineWidth=2;
+     const rot=(p.rot||0)+G.time*(p.big?1.1:1.5);
+     f.save();f.globalAlpha=.58*fade;f.strokeStyle=p.col;f.lineCap="round";
+     glowDot(f,x,p.y,r*.85,p.col,.07*fade);
+     f.lineWidth=1.9;f.beginPath();f.ellipse(x,p.y,r,r*sq,0,0,6.29);f.stroke();
+     f.lineWidth=1;f.beginPath();f.ellipse(x,p.y,r*.8,r*.8*sq,0,0,6.29);f.stroke();
+     const ticks=p.big?12:8;f.lineWidth=1.7;
      for(let i=0;i<ticks;i++){const ta=-rot*1.35+i/ticks*6.283;
        const tx=x+Math.cos(ta)*r*.9,ty=p.y+Math.sin(ta)*r*.9*sq;
-       f.beginPath();f.moveTo(tx-Math.cos(ta)*3.4,ty-Math.sin(ta)*3.4*sq);
-       f.lineTo(tx+Math.cos(ta)*3.4,ty+Math.sin(ta)*3.4*sq);f.stroke()}
-     f.lineWidth=1.4;f.beginPath(); /* 內五芒星(連五角) */
-     for(let i=0;i<=5;i++){const sa=rot+i*2.513-1.57;
-       const sx=x+Math.cos(sa)*r*.58,sy=p.y+Math.sin(sa)*r*.58*sq;
-       i?f.lineTo(sx,sy):f.moveTo(sx,sy)}
-     f.stroke();
-     f.strokeStyle="#ffffff";f.lineWidth=1.1;
-     f.beginPath();f.ellipse(x,p.y,r*.34,r*.34*sq,0,0,6.29);f.stroke();
+       f.beginPath();f.moveTo(tx-Math.cos(ta)*3,ty-Math.sin(ta)*3*sq);
+       f.lineTo(tx+Math.cos(ta)*3,ty+Math.sin(ta)*3*sq);f.stroke()}
+     if(p.big){f.lineWidth=1.2;f.beginPath(); /* 內五芒星只留大招/領域陣 */
+      for(let i=0;i<=5;i++){const sa=rot+i*2.513-1.57;
+        const sx=x+Math.cos(sa)*r*.58,sy=p.y+Math.sin(sa)*r*.58*sq;
+        i?f.lineTo(sx,sy):f.moveTo(sx,sy)}
+      f.stroke()}
      f.restore()}
    else if(p.beam){ /* 光柱:外層元素色+中層+白芯,梯形收頂,半透明不遮人 */
      const fade=Math.min(1,p.life/.16,(1-a)*5+.2),w=p.w*(.75+.45*a);
@@ -5202,17 +5206,15 @@ function render(){
      const layer=(hw,col,al)=>{f.globalAlpha=al*fade;f.fillStyle=col;f.beginPath();
        f.moveTo(x-hw,p.y);f.lineTo(x-hw*.42,p.y-p.h);f.lineTo(x+hw*.42,p.y-p.h);
        f.lineTo(x+hw,p.y);f.closePath();f.fill()};
-     layer(w,p.col,.20);layer(w*.62,p.col,.30);layer(w*.3,"#ffffff",.42);
-     glowDot(f,x,p.y-8,w*2.1,p.col,.34*fade);
+     layer(w,p.col,.11);layer(w*.62,p.col,.17);layer(w*.3,"#ffffff",.25);
+     glowDot(f,x,p.y-8,w*1.7,p.col,.17*fade);
      f.restore()}
-   else if(p.glow){glowDot(f,x,p.y,p.r*(1.25-.45*a),p.col,.55*a)}
+   else if(p.glow){glowDot(f,x,p.y,p.r*(1.25-.45*a),p.col,.3*a)}
    else if(p.ring){const k=1-a,ease=1-Math.pow(1-k,2);
      f.save();f.strokeStyle=p.col;f.lineCap="round";
      const rr=3+(p.r1-3)*ease,sq=p.flat?.32:1;
-     f.globalAlpha=.85*(1-k);f.lineWidth=2.4;
+     f.globalAlpha=.6*(1-k);f.lineWidth=2;
      f.beginPath();f.ellipse(x,p.y,rr,rr*sq,0,0,6.29);f.stroke();
-     f.globalAlpha=.55*(1-k);f.lineWidth=1.4;f.strokeStyle="#ffffff";
-     f.beginPath();f.ellipse(x,p.y,rr*.64,rr*.64*sq,0,0,6.29);f.stroke();
      f.restore()}
    else if(p.slash){ /* 月牙斬弧:元素色外弧+白芯內弧 */
      f.save();f.globalAlpha=a;f.lineCap="round";
@@ -5440,7 +5442,7 @@ function render(){
    post.upload("scene",sceneC);post.upload("glow",glowC);
    post.upload("light",lightC);post.upload("fx",fxC);
    /* 後製減糊:bloom 門檻拉高+量調低、霧/熱浪/濕地/噪點減弱,人物邊緣保持銳利 */
-   post.render({time:t,ab:G.ab,bloom:.18,flash:G.flash,thr:.97,vig:.44,desat:.08,
+   post.render({time:t,ab:G.ab,bloom:.11,flash:G.flash,thr:.97,vig:.44,desat:.08,
      tint:level&&G.screen!=="title"?level.tint:[.95,.97,1.02],
      fogA:level&&G.screen!=="title"&&G.screen!=="select"?level.fog*.22:.12,
      fog:[.62,.7,.92],wet:level&&level.theme!=="prontera"&&G.screen==="play"?.1:0,
@@ -6242,7 +6244,7 @@ addEventListener("orientationchange",()=>{clearKeys();
    if(window.__resizeView)window.__resizeView()});
 })();
 addEventListener("pointerdown",e=>{unlockAudio();
- if(G.screen==="title"||G.screen==="select"||G.screen==="skillpick")playBgm("bgm_title");
+ if((G.screen==="title"||G.screen==="select"||G.screen==="skillpick")&&(!bgmName||bgmName==="bgm_title"))playBgm("bgm_title");
  const btn=e.target.closest&&e.target.closest("button");
  if(btn&&!btn.disabled&&!btn.closest(".tbtn,.flaskBtn,.card"))SFX.click()});
 /* ---------- 主迴圈(固定步長) ---------- */
