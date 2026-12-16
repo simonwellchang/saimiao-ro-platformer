@@ -851,7 +851,16 @@ button{touch-action:manipulation}
   <button class="menuBtn" id="shopLeaveBtn">前往下一關</button><br>
   <button class="menuBtn" id="shopReplayBtn" style="font-size:15px">重打本關練級（怪物/寶箱重新隨機）</button>
 </div></div>
-
+</div></div>
+<!--
+  素材出處 / Credits (MIT):
+  - 後製鏈 post.js 與角色像素零件系統(knight / sentinel sprite 烘焙)
+    取自 MengTo/Skills (MIT License, Copyright (c) 2026 Meng To)
+    https://github.com/MengTo/Skills — pixel-game / pixel-game-shaders skills
+  - 分層景深 / 光影計算方法依 xikhar/pixelcore (MIT License, Copyright (c) 2026 Shikhar)
+    https://github.com/xikhar/pixelcore
+  其餘場景、職業、敵人、Boss 與玩法為本作在相同風格下新作。
+-->
 <script>
 /* pixel-game-shaders: post.js (MIT, Meng To) — 原樣內嵌 */
 // post.js: a WebGL2 post chain for 2D canvas games and pixel UIs.
@@ -1210,11 +1219,20 @@ void main() {
    霧/暗角/噪點/閃光,事件驅動、固定步長衰減,Canvas2D 備援。
    ============================================================ */
 /* 版本號:全遊戲唯一來源,改版只改這裡;右上角標籤(標題/選角/遊戲中 ? 下方)皆由它填入 */
-const VERSION="0.1.19";
+const VERSION="0.1.20";
 document.querySelectorAll(".versionTag").forEach(el=>el.textContent="v"+VERSION);
 /* 更新說明:標題畫面「更新說明」面板的內容,最新版放最上面;
    之後出新版只要在陣列最前面加一筆 {ver,date,items},面板自動渲染 */
 const CHANGELOG=[
+ {ver:"0.1.20",date:"2026-12-16",
+  notice:[
+   ["六職業髮型","髮型髮色各不同,選角一眼分得清"],
+   ["技能特效","華麗但收斂,不雜不擋怪"],
+   ["音樂修復","手機進遊戲正確切換關卡音樂"]],
+  items:[
+   "六個一轉職業髮型與髮色各不相同:劍士金短髮、弓箭手綠長直髮、法師紫長髮、服事棕短髮、盜賊紅刺蝟頭、商人黑鮑伯頭;選角、遊戲中與二轉後一致",
+   "技能特效升級並收斂:施法魔法陣、元素粒子、投射物拖尾與命中爆發讓技能更華麗,粒子量、魔法陣大小與閃光震屏調低,不雜亂、不遮蓋角色與怪物,大招保留氣勢",
+   "修復手機進入遊戲後仍播放開頭背景音樂:音樂改為時間淡出並無條件切換,進關卡停標題曲、播關卡音樂,同時只播放一首"]},
  {ver:"0.1.19",date:"2026-12-15",
   notice:[
    ["新職業商人","第六個一轉職業,六一轉十二分支齊全"],
