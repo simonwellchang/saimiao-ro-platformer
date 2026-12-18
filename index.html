@@ -14,6 +14,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="android-chrome-192x192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="android-chrome-512x512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="普隆德拉的裂隙">
 <title>賽喵喵之普隆德拉的裂隙 · 像素平台遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -6315,6 +6317,9 @@ window.__game={VERSION,G,CLASSES,LEVELS,SKILLS,get pl(){return pl},get foes(){re
   ac:AC?AC.state:null,unlocked:audioUnlocked,muted:G.muted,bgmVol:G.bgmVol,sfxVol:G.sfxVol,
   sfxBuffers:Object.keys(sndBuf).length,sfxFiles:Object.keys(SND_FILES).length}},
  playBgm,stopBgm,playSnd,SFX,unlockAudio,sndLog,HIT_SND,DIE_SND,SND_FILES,foeCry};
+</script>
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 </script>
 </body>
 </html>
